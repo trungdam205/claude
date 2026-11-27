@@ -135,8 +135,8 @@ function readOverlay() {
     console.warn('[studio] overlay/selectors.json unreadable, effort-sync disabled:', err.message);
   }
   return {
-    css: read('bot.css') + '\n' + read('theme.css'),
-    js: [read('bot.js'), read('theme.js'), read('effort-sync.js'), read('quick-chat.js')].join('\n;\n'),
+    css: [read('bot.css'), read('theme.css'), read('theme-custom.css')].join('\n'),
+    js: [read('bot.js'), read('theme.js'), read('effort-sync.js'), read('quick-chat.js'), read('theme-custom.js')].join('\n;\n'),
     selectors,
   };
 }
@@ -321,7 +321,8 @@ function buildAppMenu(getWin) {
         { label: 'Ẩn / hiện mascot', accelerator: 'CmdOrCtrl+Shift+M', click: () => runInOverlay(wc(), 'window.ClaudeStudio && window.ClaudeStudio.toggleHidden()') },
         { label: 'Thu gọn / mở rộng', accelerator: 'CmdOrCtrl+Shift+J', click: () => runInOverlay(wc(), 'window.ClaudeStudio && window.ClaudeStudio.toggleCollapsed()') },
         { label: 'Quick chat', accelerator: 'CmdOrCtrl+Shift+K', click: () => runInOverlay(wc(), 'window.ClaudeStudio && window.ClaudeStudio.toggleQuickChat && window.ClaudeStudio.toggleQuickChat()') },
-        { label: 'Theme Starry Night (bật/tắt)', accelerator: 'CmdOrCtrl+Shift+T', click: () => runInOverlay(wc(), 'window.ClaudeStudio && window.ClaudeStudio.toggleTheme && window.ClaudeStudio.toggleTheme()') },
+        { label: 'Theme (bật/tắt)', accelerator: 'CmdOrCtrl+Shift+T', click: () => runInOverlay(wc(), 'window.ClaudeStudio && window.ClaudeStudio.toggleTheme && window.ClaudeStudio.toggleTheme()') },
+        { label: 'Theme Studio (tùy chỉnh theme)', accelerator: 'CmdOrCtrl+Shift+Y', click: () => runInOverlay(wc(), 'window.ClaudeStudio && window.ClaudeStudio.toggleThemeStudio && window.ClaudeStudio.toggleThemeStudio()') },
         { label: 'Đặt lại vị trí mascot', click: () => runInOverlay(wc(), 'window.ClaudeStudio && window.ClaudeStudio.resetPosition()') },
         { type: 'separator' },
         ...['low', 'medium', 'high', 'extra', 'max'].map((lvl, i) => ({

@@ -119,7 +119,8 @@ Phím tắt (menu ẩn, bấm **Alt** để hiện):
 | Ctrl+Shift+M | Ẩn / hiện mascot |
 | Ctrl+Shift+J | Thu gọn / mở rộng |
 | Ctrl+Alt+1…5 | Effort Low / Medium / High / Extra / Max |
-| Ctrl+Shift+T | Bật / tắt theme Starry Night |
+| Ctrl+Shift+T | Bật / tắt theme |
+| Ctrl+Shift+Y | Mở Theme Studio (tùy chỉnh theme) |
 | Ctrl+Shift+K | Mở / đóng quick chat |
 | Ctrl+Alt+L | Mở liên kết claude.ai đang có trong clipboard |
 | Ctrl+Shift+I | DevTools |
@@ -138,6 +139,20 @@ Sidebar, khung chat, menu, hộp thoại thành kính mờ (`backdrop-filter`). 
 - Chỉ áp dụng khi claude.ai ở **chế độ tối** (Settings → Appearance → Dark). Ở chế độ sáng theme tự tắt để chữ không bị chìm.
 - Bố cục (vị trí sao, trăng, vòng xoáy, đường chân đồi) và bảng màu nằm đầu [`overlay/theme.js`](overlay/theme.js); animation và độ kính mờ trong [`overlay/theme.css`](overlay/theme.css) (`--cs-glass-blur`, độ tối lớp phủ `--cs-veil`). Lưu rồi Ctrl+R.
 - Máy chạy `start:nogpu` thấy giật: giảm `--cs-glass-blur` (ví dụ `8px`), hoặc tắt theme. Dải gió (SVG nét đứt chạy) là animation duy nhất phải vẽ lại mỗi khung hình; các phần khác chỉ dùng transform/opacity.
+
+### Theme Studio (tùy chỉnh theme)
+
+Bấm 🎨 trên mascot (hoặc **Ctrl+Shift+Y**) để mở bảng Theme Studio:
+
+- **Chế độ**: Tắt / Starry Night / Tùy chỉnh.
+- **Mẫu có sẵn**: Sakura, Cyberpunk, Đại dương, Rừng đêm, Hoàng hôn, Mùa đông, Thiên hà, Tối giản. Bấm một mẫu rồi chỉnh tiếp tuỳ thích.
+- **Nền**: dải màu 2 màu + hướng, hoặc **ảnh nền của bạn** (🖼 Chọn ảnh nền…). Ảnh được thu nhỏ còn tối đa 2560px và lưu trong IndexedDB của app, không gửi đi đâu. Có thanh *Làm tối ảnh* để chữ dễ đọc.
+- **Kính & màu**: màu kính, màu nhấn (viền ô chat khi gõ, bôi chọn chữ, thanh cuộn), độ đặc kính, độ mờ kính, lớp tối phủ nền.
+- **Hiệu ứng**: hoa anh đào rơi, tuyết, mưa neon, bong bóng, đom đóm, sao lấp lánh.
+- **CSS tùy chỉnh**: viết CSS riêng rồi bấm *Áp dụng CSS*; dùng được với mọi theme, kể cả Starry Night và khi tắt theme.
+- **Chia sẻ**: *Xuất* chép theme (không kèm ảnh) vào clipboard dạng JSON, *Nhập* đọc theme JSON từ clipboard, *Đặt lại* về mặc định.
+
+Giống Starry Night, theme tùy chỉnh chỉ hiện khi claude.ai ở chế độ Dark. Mã nguồn: [`overlay/theme-custom.js`](overlay/theme-custom.js), [`overlay/theme-custom.css`](overlay/theme-custom.css).
 
 ## 6. Sửa selector (đồng bộ effort)
 
@@ -205,6 +220,8 @@ overlay/bot.css         các dạng Low/Medium/High/Max + animation
 overlay/effort-sync.js  đồng bộ effort hai chiều với claude.ai
 overlay/theme.js        theme Starry Night (vẽ tranh bằng canvas + các lớp chuyển động)
 overlay/theme.css       animation bầu trời + kính mờ cho claude.ai
+overlay/theme-custom.js Theme Studio: mẫu theme, ảnh nền, màu kính, hiệu ứng, CSS tùy chỉnh
+overlay/theme-custom.css giao diện theme tùy chỉnh + bảng Theme Studio
 overlay/quick-chat.js   quick chat trên mascot (chữ + micro qua Dictate)
 overlay/selectors.json  selector có thể sửa
 assets/                 icon

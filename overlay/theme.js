@@ -6,6 +6,7 @@
  *     brush-ring halos, a swaying cypress, flickering village windows.
  * claude.ai's panels become frosted glass on top (overlay/theme.css).
  * Toggle: ✦ on the mascot panel, Ctrl+Shift+T, or menu Studio → Theme. Saved in localStorage.
+ * Other themes ('custom') are drawn by overlay/theme-custom.js; this file owns the on/off switch.
  */
 (() => {
   'use strict';
@@ -13,7 +14,8 @@
   if (!CS) return;
   const html = document.documentElement;
   const KEY = 'claudeStudio.theme';
-  const THEMES = ['starry', 'off'];
+  const THEMES = ['starry', 'custom', 'off'];
+  const LAST_KEY = 'claudeStudio.lastTheme';
   const SVGNS = 'http://www.w3.org/2000/svg';
 
   const read = () => {
@@ -391,12 +393,14 @@
 
   /* ================================================================ */
   function apply(theme) {
+    // The painted sky only belongs to Starry Night; other themes (overlay/theme-custom.js) draw their own backdrop.
+    if (theme !== 'starry' && CS.__sky) CS.__sky.remove();
     if (theme === 'off') {
       html.removeAttribute('data-cs-theme');
-      if (CS.__sky) CS.__sky.remove();
       return;
     }
     html.setAttribute('data-cs-theme', theme);
+    if (theme !== 'starry') return;
     if (!CS.__sky || !CS.__sky.__layout) {
       document.getElementById('cs-sky')?.remove();
       CS.__sky = buildSky();
@@ -410,14 +414,22 @@
   let current = read();
   function setTheme(t) {
     current = THEMES.includes(t) ? t : 'starry';
-    try { localStorage.setItem(KEY, JSON.stringify(current)); } catch {}
+    try {
+      localStorage.setItem(KEY, JSON.stringify(current));
+      if (current !== 'off') localStorage.setItem(LAST_KEY, JSON.stringify(current));
+    } catch {}
     apply(current);
     CS.root.querySelector('.cs-theme')?.setAttribute('aria-pressed', String(current !== 'off'));
+    if (typeof CS.__onTheme === 'function') CS.__onTheme(current);
   }
+  const lastOn = () => {
+    try { const v = JSON.parse(localStorage.getItem(LAST_KEY)); return v && v !== 'off' && THEMES.includes(v) ? v : 'starry'; } catch { return 'starry'; }
+  };
 
   CS.setTheme = setTheme;
   CS.getTheme = () => current;
-  CS.toggleTheme = () => setTheme(current === 'off' ? 'starry' : 'off');
+  CS.themes = THEMES.slice();
+  CS.toggleTheme = () => setTheme(current === 'off' ? lastOn() : 'off');
 
   setTheme(current);
   if (!CS.__themeWatch) {
@@ -426,7 +438,7 @@
       const t = CS.getTheme();
       if (t === 'off') return;
       if (html.getAttribute('data-cs-theme') !== t) html.setAttribute('data-cs-theme', t);
-      if (CS.__sky && !CS.__sky.isConnected && document.body) document.body.prepend(CS.__sky);
+      if (t === 'starry' && CS.__sky && !CS.__sky.isConnected && document.body) document.body.prepend(CS.__sky);
     }, 1500);
     document.addEventListener('visibilitychange', () => html.toggleAttribute('data-cs-hidden', document.hidden));
   }

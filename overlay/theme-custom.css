@@ -1,0 +1,346 @@
+/*
+ * Claude Studio — custom themes (overlay/theme-custom.js) + the Theme Studio panel.
+ * Active while <html data-cs-theme="custom">; colours come from --ct-* variables set by the script.
+ * Like Starry Night, only applies when claude.ai is in dark mode so text stays readable.
+ */
+
+/* ===================== claude.ai surfaces → glass ===================== */
+html[data-cs-theme="custom"]:not([data-mode="light"]),
+html[data-cs-theme="custom"]:not([data-mode="light"]) .cds-root,
+html[data-cs-theme="custom"]:not([data-mode="light"]) [data-mode="dark"] {
+  --cs-glass-shine: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 38%, rgba(255, 255, 255, 0) 60%) !important;
+  --cds-page-bg: transparent !important;
+  --cds-surface-0: var(--ct-tint-strong) !important;
+  --cds-surface-1: transparent !important;
+  --cds-surface-2: var(--ct-tint) !important;
+  --cds-surface-3: var(--ct-tint) !important;
+  --cds-surface-panel: var(--ct-tint) !important;
+  --cds-surface-sidebar: transparent !important;
+  --cds-surface-popover: var(--ct-tint) !important;
+  --cds-tooltip-bg: var(--ct-tint-strong) !important;
+  --cds-bg-user-message: rgba(var(--ct-accent-rgb), 0.16) !important;
+  --cds-fill-card: rgba(255, 255, 255, 0.06) !important;
+  --cds-fill-card-hover: rgba(255, 255, 255, 0.1) !important;
+  --cds-border: rgba(255, 255, 255, 0.1) !important;
+  --clint-surface-warm: var(--ct-tint) !important;
+}
+html[data-cs-theme="custom"]:not([data-mode="light"]) {
+  background: #0b0b10 !important;
+  color-scheme: dark;
+}
+html[data-cs-theme="custom"]:not([data-mode="light"]) body,
+html[data-cs-theme="custom"]:not([data-mode="light"]) main.dframe-content,
+html[data-cs-theme="custom"]:not([data-mode="light"]) .pointer-events-none.absolute.inset-0.bg-surface-1 {
+  background: transparent !important;
+}
+
+html[data-cs-theme="custom"]:not([data-mode="light"]) aside.dframe-sidebar {
+  background: var(--ct-tint) !important;
+  background-image: var(--cs-glass-shine) !important;
+  backdrop-filter: blur(var(--ct-blur)) saturate(150%);
+  border-right: 1px solid var(--ct-edge);
+}
+html[data-cs-theme="custom"]:not([data-mode="light"]) aside.dframe-sidebar .dframe-nav-scroll {
+  background: transparent !important;
+}
+
+html[data-cs-theme="custom"]:not([data-mode="light"]) [data-cds="ChatComposer"] .bg-surface-popover {
+  background-color: var(--ct-tint) !important;
+  background-image: var(--cs-glass-shine);
+  backdrop-filter: blur(var(--ct-blur)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 12px 40px rgba(0, 0, 0, 0.45);
+  transition: box-shadow 0.3s, border-color 0.3s;
+}
+html[data-cs-theme="custom"]:not([data-mode="light"]) [data-cds="ChatComposer"]:focus-within .bg-surface-popover {
+  border-color: rgba(var(--ct-accent-rgb), 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 0 0 1px rgba(var(--ct-accent-rgb), 0.3),
+    0 0 28px rgba(var(--ct-accent-rgb), 0.35),
+    0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+html[data-cs-theme="custom"]:not([data-mode="light"]) [data-cds-overlay],
+html[data-cs-theme="custom"]:not([data-mode="light"]) [role="dialog"]:not(#cs-ts),
+html[data-cs-theme="custom"]:not([data-mode="light"]) [role="menu"] {
+  background-color: var(--ct-tint-strong) !important;
+  background-image: var(--cs-glass-shine);
+  backdrop-filter: blur(calc(var(--ct-blur) + 6px)) saturate(160%);
+  border: 1px solid var(--ct-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+html[data-cs-theme="custom"]:not([data-mode="light"]) .bg-surface-popover:not([data-cds="ChatComposer"] *) {
+  background-color: var(--ct-tint-strong) !important;
+  backdrop-filter: blur(var(--ct-blur)) saturate(150%);
+}
+html[data-cs-theme="custom"]:not([data-mode="light"]) pre {
+  background-color: rgba(0, 0, 0, 0.55) !important;
+  backdrop-filter: blur(8px);
+}
+html[data-cs-theme="custom"]:not([data-mode="light"]) ::selection {
+  background: rgba(var(--ct-accent-rgb), 0.35);
+}
+html[data-cs-theme="custom"]:not([data-mode="light"]) ::-webkit-scrollbar-thumb {
+  background: rgba(var(--ct-accent-rgb), 0.3);
+  border-radius: 8px;
+}
+
+/* ===================== backdrop ===================== */
+#cs-ct-backdrop { display: none; }
+html[data-cs-theme="custom"]:not([data-mode="light"]) #cs-ct-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+#cs-ct-backdrop > * { position: absolute; inset: 0; pointer-events: none; }
+#cs-ct-backdrop .cs-ct-img { width: 100%; height: 100%; }
+#cs-ct-backdrop .cs-ct-img[hidden] { display: none; }
+#cs-ct-backdrop .cs-ct-veil {
+  background: rgba(0, 0, 0, var(--ct-veil, 0.2));
+}
+/* extra darkening for photos only */
+#cs-ct-backdrop .cs-ct-img:not([hidden]) ~ .cs-ct-veil {
+  background: rgba(0, 0, 0, calc(var(--ct-veil, 0.2) + var(--ct-img-dim, 0.15)));
+}
+
+/* ===================== particles ===================== */
+#cs-ct-backdrop .cs-ct-fx i {
+  position: absolute;
+  left: var(--x);
+  top: -6vh;
+  width: calc(10px * var(--s));
+  height: calc(10px * var(--s));
+  animation: cs-ct-fall var(--dur) linear infinite;
+  animation-delay: var(--delay);
+  will-change: transform;
+}
+@keyframes cs-ct-fall {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(var(--drift), 112vh, 0) rotate(540deg); }
+}
+@keyframes cs-ct-rise {
+  from { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 0.8; }
+  to { transform: translate3d(var(--drift), -115vh, 0); opacity: 0; }
+}
+@keyframes cs-ct-glow {
+  0%, 100% { opacity: 0.15; transform: translate3d(0, 0, 0) scale(0.8); }
+  50% { opacity: 1; transform: translate3d(calc(var(--drift) * 0.1), -3vh, 0) scale(1.15); }
+}
+
+#cs-ct-backdrop .cs-ct-fx[data-fx="petals"] i {
+  background: linear-gradient(135deg, #ffd1e3, #ff8fbd);
+  border-radius: 80% 0 80% 0;
+  opacity: 0.85;
+}
+#cs-ct-backdrop .cs-ct-fx[data-fx="snow"] i {
+  width: calc(6px * var(--s));
+  height: calc(6px * var(--s));
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.75;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+}
+#cs-ct-backdrop .cs-ct-fx[data-fx="rain"] i {
+  width: 2px;
+  height: calc(60px * var(--s));
+  background: linear-gradient(transparent, var(--ct-accent));
+  opacity: 0.6;
+  animation-name: cs-ct-rain;
+}
+@keyframes cs-ct-rain {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(var(--drift) * 0.2), 115vh, 0); }
+}
+#cs-ct-backdrop .cs-ct-fx[data-fx="bubbles"] i {
+  top: auto;
+  bottom: -6vh;
+  width: calc(16px * var(--s));
+  height: calc(16px * var(--s));
+  border-radius: 50%;
+  border: 1px solid rgba(var(--ct-accent-rgb), 0.6);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%);
+  animation-name: cs-ct-rise;
+}
+#cs-ct-backdrop .cs-ct-fx[data-fx="fireflies"] i,
+#cs-ct-backdrop .cs-ct-fx[data-fx="stars"] i {
+  top: var(--y);
+  width: calc(5px * var(--s));
+  height: calc(5px * var(--s));
+  border-radius: 50%;
+  animation-name: cs-ct-glow;
+  animation-duration: calc(var(--dur) * 0.35);
+  animation-timing-function: ease-in-out;
+}
+#cs-ct-backdrop .cs-ct-fx[data-fx="fireflies"] i {
+  background: #f4ff9a;
+  box-shadow: 0 0 10px 3px rgba(220, 255, 120, 0.6);
+}
+#cs-ct-backdrop .cs-ct-fx[data-fx="stars"] i {
+  background: #fff;
+  box-shadow: 0 0 8px 2px rgba(var(--ct-accent-rgb), 0.7);
+}
+
+html[data-cs-hidden] #cs-ct-backdrop * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  #cs-ct-backdrop .cs-ct-fx { display: none; }
+}
+
+/* ===================== Theme Studio panel ===================== */
+#cs-ts {
+  position: fixed;
+  top: 64px;
+  right: 20px;
+  z-index: 2147483600;
+  width: 320px;
+  max-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: rgba(20, 22, 30, 0.92);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #e6e9ef;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  animation: cs-ts-in 0.2s ease-out;
+}
+#cs-ts[hidden] { display: none; }
+@keyframes cs-ts-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+#cs-ts * { box-sizing: border-box; }
+#cs-ts button, #cs-ts select, #cs-ts textarea, #cs-ts input { font: inherit; color: inherit; }
+
+#cs-ts .cs-ts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 8px;
+  font-size: 14px;
+}
+#cs-ts .cs-ts-close {
+  all: unset;
+  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 26px;
+  font-size: 18px;
+  color: #aab2bf;
+}
+#cs-ts .cs-ts-close:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+#cs-ts .cs-ts-body { overflow-y: auto; padding: 0 14px 14px; }
+#cs-ts .cs-ts-sec { margin-top: 12px; }
+#cs-ts h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8f98a8;
+}
+#cs-ts .cs-ts-warn {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 190, 80, 0.12);
+  color: #ffd28a;
+  font-size: 12px;
+}
+#cs-ts .cs-ts-warn[hidden] { display: none; }
+
+#cs-ts .cs-ts-modes { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+#cs-ts .cs-ts-chip {
+  all: unset;
+  flex: 1;
+  cursor: pointer;
+  text-align: center;
+  padding: 5px 4px;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #b8c0cc;
+}
+#cs-ts .cs-ts-chip:hover { background: rgba(255, 255, 255, 0.08); }
+#cs-ts .cs-ts-chip[aria-pressed="true"] { background: #e6e9ef; color: #15171d; }
+
+#cs-ts .cs-ts-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#cs-ts .cs-ts-preset {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border-radius: 9px;
+}
+#cs-ts .cs-ts-preset:hover { background: rgba(255, 255, 255, 0.06); }
+#cs-ts .cs-ts-swatch { width: 100%; height: 34px; border-radius: 7px; }
+#cs-ts .cs-ts-pname { font-size: 10.5px; color: #b8c0cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#cs-ts .cs-ts-preset[aria-pressed="true"] { background: rgba(255, 255, 255, 0.1); }
+#cs-ts .cs-ts-preset[aria-pressed="true"] .cs-ts-pname { color: #fff; font-weight: 700; }
+
+#cs-ts .cs-ts-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#cs-ts .cs-ts-row > .cs-ts-field { flex: 1; }
+#cs-ts .cs-ts-field { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+#cs-ts .cs-ts-field > span { flex: 0 0 auto; min-width: 64px; color: #c9d0da; }
+#cs-ts .cs-ts-field[hidden] { display: none; }
+#cs-ts .cs-ts-range input { flex: 1; min-width: 0; accent-color: #9fb4ff; }
+#cs-ts .cs-ts-range output { width: 42px; text-align: right; color: #8f98a8; font-variant-numeric: tabular-nums; }
+#cs-ts input[type="color"] {
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+#cs-ts select {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+}
+#cs-ts select option { background: #1b1e26; }
+#cs-ts .cs-ts-btn {
+  all: unset;
+  cursor: pointer;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-weight: 600;
+  font-size: 12px;
+}
+#cs-ts .cs-ts-btn:hover { background: rgba(255, 255, 255, 0.14); }
+#cs-ts .cs-ts-btn[disabled] { opacity: 0.4; pointer-events: none; }
+#cs-ts .cs-ts-primary { background: #e6e9ef; color: #15171d; }
+#cs-ts .cs-ts-primary:hover { background: #fff; }
+#cs-ts .cs-ts-btn:focus-visible,
+#cs-ts .cs-ts-chip:focus-visible,
+#cs-ts .cs-ts-preset:focus-visible { outline: 2px solid #5cc8ff; outline-offset: 1px; }
+#cs-ts .cs-ts-note { display: block; min-height: 1em; font-size: 11.5px; color: #8fd9a8; }
+#cs-ts .cs-ts-row .cs-ts-note { display: inline; }
+#cs-ts .cs-ts-css {
+  width: 100%;
+  resize: vertical;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.35);
+  font: 12px/1.45 ui-monospace, "Cascadia Code", Consolas, monospace;
+  margin-bottom: 6px;
+}
+/* custom-only controls fade when another theme is active (still editable) */
+#cs-ts .cs-ts-dim .cs-ts-customonly { opacity: 0.55; }
+
+/* 🎨 button on the mascot panel */
+#cs-root .cs-panel .cs-studio { font-size: 11px; }
