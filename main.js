@@ -15,7 +15,8 @@ const START_URL = 'https://claude.ai/';
 const PARTITION = 'persist:claude';
 const OVERLAY_WORLD_ID = 1001;
 const OVERLAY_DIR = path.join(__dirname, 'overlay');
-const ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
+// Windows wants a square icon for the taskbar; icon-win.png is icon.png padded to 512x512.
+const ICON_PATH = path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon-win.png' : 'icon.png');
 
 /* ------------------------------------------------------------------ *
  * Flags / env (must be applied before app "ready")
@@ -33,18 +34,26 @@ const opts = {
   debug: flag('studio-debug', 'CLAUDE_STUDIO_DEBUG'),
 };
 
+const IS_LINUX = process.platform === 'linux';
+const IS_WIN = process.platform === 'win32';
+
 const enableFeatures = [];
-if (opts.x11) {
-  app.commandLine.appendSwitch('ozone-platform', 'x11');
-} else {
-  app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
-  enableFeatures.push('WaylandWindowDecorations');
-  if (!opts.noIme) {
-    // Vietnamese / CJK input via fcitx5 or ibus on KDE Wayland (text-input-v3).
-    app.commandLine.appendSwitch('enable-wayland-ime');
-    app.commandLine.appendSwitch('wayland-text-input-version', '3');
+// Ozone / Wayland switches only exist on Linux; Windows and macOS skip them.
+if (IS_LINUX) {
+  if (opts.x11) {
+    app.commandLine.appendSwitch('ozone-platform', 'x11');
+  } else {
+    app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
+    enableFeatures.push('WaylandWindowDecorations');
+    if (!opts.noIme) {
+      // Vietnamese / CJK input via fcitx5 or ibus on KDE Wayland (text-input-v3).
+      app.commandLine.appendSwitch('enable-wayland-ime');
+      app.commandLine.appendSwitch('wayland-text-input-version', '3');
+    }
   }
 }
+// Taskbar grouping, pinned shortcut icon and notifications on Windows need a stable AppUserModelID.
+if (IS_WIN) app.setAppUserModelId('local.claude-studio');
 if (enableFeatures.length) app.commandLine.appendSwitch('enable-features', enableFeatures.join(','));
 // Developer only: expose Chrome DevTools Protocol on 127.0.0.1 to inspect claude.ai's DOM when updating selectors.
 const devtoolsPort = (argv.find((a) => a.startsWith('--studio-devtools-port=')) || '').split('=')[1] || process.env.CLAUDE_STUDIO_DEVTOOLS_PORT;
@@ -74,7 +83,12 @@ function buildUserAgent() {
   ua = ua.replace(/\s{2,}/g, ' ').trim();
   if (!/Chrome\/\d+/.test(ua) || /Electron/i.test(ua)) {
     const major = String(process.versions.chrome || '130').split('.')[0];
-    ua = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
+    const osPart = IS_WIN
+      ? 'Windows NT 10.0; Win64; x64'
+      : process.platform === 'darwin'
+        ? 'Macintosh; Intel Mac OS X 10_15_7'
+        : 'X11; Linux x86_64';
+    ua = `Mozilla/5.0 (${osPart}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
   }
   return ua;
 }
@@ -385,7 +399,10 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     console.log(`[studio] ${APP_NAME} ${app.getVersion()} | Electron ${process.versions.electron} | Chrome ${process.versions.chrome}`);
-    console.log(`[studio] platform: ${opts.x11 ? 'x11 (forced)' : 'ozone auto'}${opts.egl ? ' | use-gl=egl' : ''}${opts.noGpu ? ' | GPU off' : ''} | session: ${process.env.XDG_SESSION_TYPE || '?'}`);
+    const display = IS_LINUX
+      ? `${opts.x11 ? 'x11 (forced)' : 'ozone auto'} | session: ${process.env.XDG_SESSION_TYPE || '?'}`
+      : process.platform;
+    console.log(`[studio] platform: ${display}${opts.egl ? ' | use-gl=egl' : ''}${opts.noGpu ? ' | GPU off' : ''}`);
     if (opts.debug) console.log(`[studio] UA: ${USER_AGENT}`);
 
     Menu.setApplicationMenu(buildAppMenu(() => BrowserWindow.getFocusedWindow() || mainWindow));

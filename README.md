@@ -7,7 +7,23 @@
 - Mascot là bot pixel cam kiểu cổ điển của Claude (vẽ bằng SVG pixel + CSS, không dùng ảnh). Nhân vật này thuộc Anthropic, nên app chỉ để dùng cá nhân. Animation chỉ dùng `transform`/`opacity` (nhảy theo khung kiểu pixel) nên vẫn mượt khi tắt GPU.
 - Chạy được ở cả ba chế độ của claude.ai: **Chat**, **Cowork** và **Code**.
 
-## 1. Cài đặt
+## Windows
+
+Cài Node.js LTS (nodejs.org), rồi trong PowerShell:
+
+```powershell
+cd My-Claude
+npm install
+npm start
+```
+
+Đóng gói: `npm run dist:win` → trong `dist\` có `Claude-Studio-Setup-<version>.exe` (bộ cài, tạo shortcut Desktop + Start Menu) và `Claude-Studio-Portable-<version>.exe` (chạy luôn, không cần cài). File chưa ký số nên lần đầu SmartScreen có thể cảnh báo: bấm *More info → Run anyway*.
+
+- Các cờ Wayland/X11 và `install.sh` chỉ dành cho Linux, trên Windows được bỏ qua. `--studio-no-gpu` vẫn dùng được nếu màn hình bị đen/nhấp nháy.
+- Gõ tiếng Việt dùng bộ gõ của Windows hoặc Unikey/EVKey như bình thường.
+- Dữ liệu đăng nhập nằm ở `%APPDATA%\Claude Studio`. Xoá `%APPDATA%\Claude Studio\Partitions\claude` để đăng xuất hẳn.
+
+## 1. Cài đặt (Fedora)
 
 ```bash
 sudo dnf install nodejs npm fuse fuse-libs

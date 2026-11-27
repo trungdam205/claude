@@ -13,7 +13,8 @@
     "start:egl": "electron . --studio-egl",
     "start:nogpu": "electron . --studio-no-gpu",
     "start:x11": "electron . --studio-x11",
-    "dist": "electron-builder --linux AppImage"
+    "dist": "electron-builder --linux AppImage",
+    "dist:win": "electron-builder --win nsis portable"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -32,6 +33,25 @@
     ],
     "directories": {
       "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon-win.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Claude Studio",
+      "artifactName": "Claude-Studio-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Claude-Studio-Portable-${version}.${ext}"
     },
     "linux": {
       "target": [
