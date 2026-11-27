@@ -1,7 +1,7 @@
 {
   "name": "claude-studio",
   "productName": "Claude Studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Desktop wrapper for claude.ai with a cute robot mascot overlay (Fedora / KDE / Wayland friendly).",
   "main": "main.js",
   "desktopName": "claude-studio.desktop",

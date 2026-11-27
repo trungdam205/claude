@@ -32,6 +32,7 @@ const opts = {
   noIme: flag('studio-no-ime', 'CLAUDE_STUDIO_NO_IME'),
   noSandbox: flag('studio-no-sandbox', 'CLAUDE_STUDIO_NO_SANDBOX'), // opt-in only, never default
   debug: flag('studio-debug', 'CLAUDE_STUDIO_DEBUG'),
+  selftest: flag('studio-selftest', 'CLAUDE_STUDIO_SELFTEST'), // debug: open + log the model/effort menus once
 };
 
 const IS_LINUX = process.platform === 'linux';
@@ -151,6 +152,8 @@ async function injectOverlay(wc, withCss) {
     if (withCss) await wc.insertCSS(o.css, { cssOrigin: 'author' });
     const code =
       `window.__CS_SELECTORS = ${JSON.stringify(o.selectors)};\n` +
+      `window.__CS_DEBUG = ${opts.debug || opts.selftest};\n` +
+      `window.__CS_SELFTEST = ${opts.selftest};\n` +
       `${o.js}\n;true;`;
     await wc.executeJavaScriptInIsolatedWorld(OVERLAY_WORLD_ID, [{ code, url: 'claude-studio://overlay/bundle.js' }]);
   } catch (err) {

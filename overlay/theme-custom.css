@@ -98,13 +98,56 @@ html[data-cs-theme="custom"]:not([data-mode="light"]) #cs-ct-backdrop {
   contain: strict;
 }
 #cs-ct-backdrop > * { position: absolute; inset: 0; pointer-events: none; }
-#cs-ct-backdrop .cs-ct-img { width: 100%; height: 100%; }
-#cs-ct-backdrop .cs-ct-img[hidden] { display: none; }
+
+/* stage = gradient + photo / animated image / video; motion effects move the whole stage */
+#cs-ct-backdrop .cs-ct-stage {
+  --ct-speed: 1;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+#cs-ct-backdrop .cs-ct-stage > canvas,
+#cs-ct-backdrop .cs-ct-stage > img,
+#cs-ct-backdrop .cs-ct-stage > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+#cs-ct-backdrop .cs-ct-stage > [hidden] { display: none; }
+
+#cs-ct-backdrop .cs-ct-stage[data-motion="kenburns"] {
+  animation: cs-ct-kenburns calc(40s / var(--ct-speed)) ease-in-out infinite alternate;
+}
+#cs-ct-backdrop .cs-ct-stage[data-motion="drift"] {
+  animation: cs-ct-drift calc(60s / var(--ct-speed)) ease-in-out infinite alternate;
+}
+#cs-ct-backdrop .cs-ct-stage[data-motion="breathe"] {
+  animation: cs-ct-breathe calc(12s / var(--ct-speed)) ease-in-out infinite;
+}
+#cs-ct-backdrop .cs-ct-stage[data-motion="parallax"] {
+  transform: scale(1.08) translate(calc(var(--px, 0) * -2.5%), calc(var(--py, 0) * -2.5%));
+  transition: transform 0.35s ease-out;
+}
+@keyframes cs-ct-kenburns {
+  from { transform: scale(1.04) translate(1.5%, 1%); }
+  to { transform: scale(1.2) translate(-2.5%, -2%); }
+}
+@keyframes cs-ct-drift {
+  from { transform: scale(1.14) translateX(-5%); }
+  to { transform: scale(1.14) translateX(5%); }
+}
+@keyframes cs-ct-breathe {
+  0%, 100% { transform: scale(1.03); }
+  50% { transform: scale(1.1); }
+}
+
 #cs-ct-backdrop .cs-ct-veil {
   background: rgba(0, 0, 0, var(--ct-veil, 0.2));
 }
-/* extra darkening for photos only */
-#cs-ct-backdrop .cs-ct-img:not([hidden]) ~ .cs-ct-veil {
+/* extra darkening when a photo / animated image / video is the background */
+#cs-ct-backdrop[data-media] .cs-ct-veil {
   background: rgba(0, 0, 0, calc(var(--ct-veil, 0.2) + var(--ct-img-dim, 0.15)));
 }
 
@@ -189,6 +232,7 @@ html[data-cs-theme="custom"]:not([data-mode="light"]) #cs-ct-backdrop {
 html[data-cs-hidden] #cs-ct-backdrop * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   #cs-ct-backdrop .cs-ct-fx { display: none; }
+  #cs-ct-backdrop .cs-ct-stage { animation: none !important; }
 }
 
 /* ===================== Theme Studio panel ===================== */

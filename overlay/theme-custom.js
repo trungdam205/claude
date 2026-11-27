@@ -3,13 +3,14 @@
  * Open with 🎨 on the mascot panel, Ctrl+Shift+Y, or menu Studio → Theme Studio.
  *
  *   - presets (Sakura, Cyberpunk, Ocean, ...) and a fully editable "custom" theme
- *   - background: gradient colours or your own image (stored in IndexedDB, never sent anywhere)
+ *   - background: gradient colours, your own photo, an animated GIF/WebP/APNG or a looping video
+ *     (stored in IndexedDB, never sent anywhere), plus motion effects (Ken Burns, drift, breathe, parallax)
  *   - glass tint / opacity / blur, accent colour, readability veil, particle effects
  *   - free-form custom CSS (applies on top of any theme, Starry Night included)
  *   - export / import as JSON via the clipboard
  *
- * Images are decoded with createImageBitmap and painted on a <canvas>, so no URL is ever loaded
- * and claude.ai's Content-Security-Policy (img-src) can't block them.
+ * Still photos are decoded with createImageBitmap and painted on a <canvas>. Animated images and videos
+ * play from blob: URLs, which claude.ai's CSP allows (img-src / media-src 'blob:').
  */
 (() => {
   'use strict';
@@ -20,7 +21,9 @@
   const html = document.documentElement;
   const KEY = 'claudeStudio.customTheme';
   const CSS_KEY = 'claudeStudio.customCss';
-  const MAX_IMG = 2560; // longest side kept for background images
+  const MAX_IMG = 2560; // longest side kept for still background images
+  const MAX_VIDEO_MB = 200;
+  const MAX_ANIM_MB = 60;
   const PARTICLE_COUNT = 28;
 
   /* ================================================================ *
@@ -69,7 +72,17 @@
     fireflies: 'Đom đóm',
     stars: 'Sao lấp lánh',
   };
-  const DEFAULT = { preset: 'sakura', ...PRESETS.sakura, hasImage: false, imgDim: 0 };
+  const MOTION = {
+    none: 'Đứng yên',
+    kenburns: 'Zoom chậm (Ken Burns)',
+    drift: 'Trôi ngang',
+    breathe: 'Thở (phóng to/thu nhỏ)',
+    parallax: 'Lệch theo chuột',
+  };
+  const DEFAULT = {
+    preset: 'sakura', ...PRESETS.sakura,
+    hasImage: false, mediaType: 'image', imgDim: 0, motion: 'none', motionSpeed: 1,
+  };
   delete DEFAULT.name;
 
   /* ================================================================ *
@@ -119,28 +132,44 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, Number(v)));
 
   /* ================================================================ *
-   * Backdrop (gradient / image canvas / particles)
+   * Backdrop: stage (gradient + photo canvas / animated <img> / <video>, with motion) + particles + veil
    * ================================================================ */
   const backdrop = document.createElement('div');
   backdrop.id = 'cs-ct-backdrop';
+  const stage = document.createElement('div');
+  stage.className = 'cs-ct-stage';
   const canvas = document.createElement('canvas');
   canvas.className = 'cs-ct-img';
+  const animImg = document.createElement('img');
+  animImg.className = 'cs-ct-anim';
+  animImg.alt = '';
+  animImg.draggable = false;
+  const video = document.createElement('video');
+  video.className = 'cs-ct-video';
+  video.muted = true;
+  video.loop = true;
+  video.autoplay = true;
+  video.playsInline = true;
+  video.setAttribute('muted', '');
+  video.setAttribute('playsinline', '');
+  stage.append(canvas, animImg, video);
   const fxLayer = document.createElement('div');
   fxLayer.className = 'cs-ct-fx';
   const veil = document.createElement('div');
   veil.className = 'cs-ct-veil';
-  backdrop.append(canvas, fxLayer, veil);
+  backdrop.append(stage, fxLayer, veil);
+  canvas.hidden = animImg.hidden = video.hidden = true;
 
   let bitmap = null;
+  let mediaUrl = null;
+  let mediaKind = null; // null | 'image' | 'animated' | 'video'
+
   function paintImage() {
+    if (mediaKind !== 'image' || !bitmap) return;
     const ctx = canvas.getContext('2d');
-    const W = window.innerWidth, H = window.innerHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!bitmap) { canvas.hidden = true; return; }
-    canvas.hidden = false;
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
     // object-fit: cover
     const s = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height);
     const w = bitmap.width * s, h = bitmap.height * s;
@@ -150,35 +179,108 @@
   let resizeT = 0;
   window.addEventListener('resize', () => {
     clearTimeout(resizeT);
-    resizeT = setTimeout(() => { if (bitmap) paintImage(); }, 200);
+    resizeT = setTimeout(paintImage, 200);
   });
 
-  async function loadStoredImage() {
-    if (!cfg.hasImage) { bitmap = null; return; }
+  async function setMedia(kind, blob) {
+    if (mediaUrl) { URL.revokeObjectURL(mediaUrl); mediaUrl = null; }
+    video.pause();
+    video.removeAttribute('src');
+    animImg.removeAttribute('src');
+    bitmap = null;
+    mediaKind = blob ? kind : null;
+    if (mediaKind === 'image') {
+      bitmap = await createImageBitmap(blob);
+    } else if (mediaKind === 'animated') {
+      mediaUrl = URL.createObjectURL(blob);
+      animImg.src = mediaUrl;
+    } else if (mediaKind === 'video') {
+      mediaUrl = URL.createObjectURL(blob);
+      video.src = mediaUrl;
+    }
+    canvas.hidden = mediaKind !== 'image';
+    animImg.hidden = mediaKind !== 'animated';
+    video.hidden = mediaKind !== 'video';
+    if (mediaKind) backdrop.dataset.media = mediaKind;
+    else delete backdrop.dataset.media;
+  }
+  const clearMedia = () => setMedia(null, null);
+
+  function playVideo() {
+    const on = CS.getTheme && CS.getTheme() === 'custom';
+    if (mediaKind === 'video' && on && !document.hidden) video.play().catch(() => {});
+    else video.pause();
+  }
+  document.addEventListener('visibilitychange', playVideo);
+
+  async function loadStoredMedia() {
+    if (!cfg.hasImage) { await clearMedia(); return; }
     try {
       const blob = await imgGet();
-      bitmap = blob ? await createImageBitmap(blob) : null;
+      await setMedia(cfg.mediaType || 'image', blob || null);
     } catch (e) {
-      console.info('[ClaudeStudio] theme image unavailable:', e && e.message);
-      bitmap = null;
+      console.info('[ClaudeStudio] theme background unavailable:', e && e.message);
+      await clearMedia();
     }
-    if (!bitmap) { cfg.hasImage = false; save(); }
+    if (!mediaKind) { cfg.hasImage = false; save(); }
   }
 
-  // Shrinks big photos before storing them so IndexedDB and repaints stay light.
-  async function importImage(file) {
-    const src = await createImageBitmap(file);
-    const s = Math.min(1, MAX_IMG / Math.max(src.width, src.height));
-    const w = Math.round(src.width * s), h = Math.round(src.height * s);
-    const c = new OffscreenCanvas(w, h);
-    c.getContext('2d').drawImage(src, 0, 0, w, h);
-    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.88 });
+  // GIF / WebP / PNG (APNG) / AVIF can be animated; ImageDecoder tells us without rendering it.
+  async function isAnimated(file) {
+    if (!/^image\/(gif|webp|png|apng|avif)$/.test(file.type)) return false;
+    if ('ImageDecoder' in window) {
+      try {
+        const dec = new ImageDecoder({ data: await file.arrayBuffer(), type: file.type === 'image/apng' ? 'image/png' : file.type });
+        await dec.tracks.ready;
+        const t = dec.tracks.selectedTrack;
+        const animated = !!(t && t.animated);
+        dec.close();
+        return animated;
+      } catch { /* fall through */ }
+    }
+    return file.type === 'image/gif';
+  }
+
+  // Still photos are shrunk before storing; animated images and videos are stored as-is (size-capped).
+  async function importMedia(file) {
+    const mb = file.size / 1048576;
+    let kind, blob;
+    if ((file.type || '').startsWith('video/')) {
+      if (mb > MAX_VIDEO_MB) throw new Error('too-big:video');
+      kind = 'video'; blob = file;
+    } else if (await isAnimated(file)) {
+      if (mb > MAX_ANIM_MB) throw new Error('too-big:anim');
+      kind = 'animated'; blob = file;
+    } else {
+      const src = await createImageBitmap(file);
+      const s = Math.min(1, MAX_IMG / Math.max(src.width, src.height));
+      const w = Math.round(src.width * s), h = Math.round(src.height * s);
+      const c = new OffscreenCanvas(w, h);
+      c.getContext('2d').drawImage(src, 0, 0, w, h);
+      kind = 'image';
+      blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.88 });
+    }
     await imgPut(blob);
-    bitmap = await createImageBitmap(blob);
+    await setMedia(kind, blob);
     cfg.hasImage = true;
+    cfg.mediaType = kind;
     cfg.imgDim = cfg.imgDim || 0.15;
     save();
+    return kind;
   }
+
+  // Parallax: background leans away from the mouse.
+  let pxRaf = 0, pxX = 0, pxY = 0;
+  window.addEventListener('pointermove', (e) => {
+    if (cfg.motion !== 'parallax' || CS.getTheme() !== 'custom') return;
+    pxX = (e.clientX / window.innerWidth) * 2 - 1;
+    pxY = (e.clientY / window.innerHeight) * 2 - 1;
+    if (!pxRaf) pxRaf = requestAnimationFrame(() => {
+      pxRaf = 0;
+      stage.style.setProperty('--px', pxX.toFixed(3));
+      stage.style.setProperty('--py', pxY.toFixed(3));
+    });
+  }, { passive: true, capture: true });
 
   function buildParticles(kind) {
     fxLayer.replaceChildren();
@@ -212,6 +314,7 @@
     html.style.setProperty('--ct-veil', String(clamp(cfg.veil, 0, 0.9)));
     html.style.setProperty('--ct-img-dim', String(clamp(cfg.imgDim, 0, 0.9)));
     html.style.setProperty('--ct-edge', rgba(cfg.accent, 0.22));
+    stage.style.setProperty('--ct-speed', String(clamp(cfg.motionSpeed, 0.25, 4)));
   }
   const clearVars = () => VARS.forEach((v) => html.style.removeProperty(v));
 
@@ -221,13 +324,17 @@
     if (!on) {
       backdrop.remove();
       clearVars();
+      playVideo();
       return;
     }
     writeVars();
-    backdrop.style.background = `linear-gradient(${Number(cfg.angle) || 0}deg, ${cfg.c1}, ${cfg.c2})`;
+    stage.style.background = `linear-gradient(${Number(cfg.angle) || 0}deg, ${cfg.c1}, ${cfg.c2})`;
+    stage.dataset.motion = MOTION[cfg.motion] ? cfg.motion : 'none';
+    if (cfg.motion !== 'parallax') { stage.style.removeProperty('--px'); stage.style.removeProperty('--py'); }
     if (fxBuilt !== cfg.fx) { buildParticles(cfg.fx); fxBuilt = cfg.fx; }
     if (!backdrop.isConnected && document.body) document.body.prepend(backdrop);
     paintImage();
+    playVideo();
   }
 
   /* ================================================================ *
@@ -235,23 +342,24 @@
    * ================================================================ */
   let sheet = null;
   let styleEl = null;
+  // A <style> element is used because constructable stylesheets reject @import (e.g. Google Fonts).
+  // claude.ai's CSP has no style-src, so it is allowed; fonts load only from hosts in its font-src
+  // (fonts.gstatic.com works, other font hosts are blocked by claude.ai itself).
   function applyCss() {
     const text = customCss || '';
-    // Constructable stylesheet first (not subject to the page's inline-style CSP), <style> as fallback.
+    try {
+      if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'cs-custom-css'; }
+      styleEl.textContent = text;
+      if (!styleEl.isConnected) (document.head || html).appendChild(styleEl);
+      if (sheet) sheet.replaceSync('');
+      return true;
+    } catch { /* fall back below */ }
     try {
       if (!sheet) {
         sheet = new CSSStyleSheet();
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       }
-      sheet.replaceSync(text);
-      return true;
-    } catch (e) {
-      sheet = null;
-    }
-    try {
-      if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'cs-custom-css'; }
-      styleEl.textContent = text;
-      if (!styleEl.isConnected) (document.head || html).appendChild(styleEl);
+      sheet.replaceSync(text.replace(/@import[^;]+;/g, ''));
       return true;
     } catch {
       return false;
@@ -301,7 +409,7 @@
       const { name, ...vals } = p;
       // A preset brings its own background, so a previously chosen photo stops covering it.
       Object.assign(cfg, vals, { preset: id, hasImage: false });
-      bitmap = null;
+      clearMedia();
       imgDel().catch(() => {});
       save();
       CS.setTheme('custom');
@@ -333,44 +441,57 @@
   for (const [id, label] of Object.entries(FX)) fxSelect.append(el('option', { value: id, text: label }));
   fxSelect.addEventListener('change', () => { cfg.fx = fxSelect.value; save(); render(); });
 
-  const fileInput = el('input', { type: 'file', accept: 'image/*', hidden: '' });
+  const fileInput = el('input', { type: 'file', accept: 'image/*,video/mp4,video/webm,video/quicktime', hidden: '' });
+  const KIND_DONE = { image: 'Đã đặt ảnh nền ✓', animated: 'Đã đặt ảnh động ✓', video: 'Đã đặt video nền ✓' };
   const imgStatus = el('span', { class: 'cs-ts-note' });
   fileInput.addEventListener('change', async () => {
     const f = fileInput.files && fileInput.files[0];
     fileInput.value = '';
     if (!f) return;
-    imgStatus.textContent = 'Đang xử lý ảnh…';
+    imgStatus.textContent = 'Đang xử lý…';
     try {
-      await importImage(f);
+      const kind = await importMedia(f);
       cfg.preset = 'custom';
       save();
       CS.setTheme('custom');
       render();
-      imgStatus.textContent = 'Đã đặt ảnh nền ✓';
+      imgStatus.textContent = KIND_DONE[kind];
     } catch (e) {
-      imgStatus.textContent = 'Không đọc được ảnh này';
-      console.info('[ClaudeStudio] theme image import failed:', e && e.message);
+      const m = String(e && e.message);
+      imgStatus.textContent = m === 'too-big:video' ? `Video quá lớn (tối đa ${MAX_VIDEO_MB} MB)`
+        : m === 'too-big:anim' ? `Ảnh động quá lớn (tối đa ${MAX_ANIM_MB} MB)`
+        : 'Không đọc được file này';
+      console.info('[ClaudeStudio] theme background import failed:', m);
     }
     sync();
   });
-  const pickBtn = el('button', { type: 'button', class: 'cs-ts-btn', text: '🖼 Chọn ảnh nền…', onclick: () => fileInput.click() });
+  const pickBtn = el('button', { type: 'button', class: 'cs-ts-btn', text: '🖼 Ảnh / ảnh động / video…', title: 'JPG, PNG, GIF, WebP, APNG, MP4, WebM', onclick: () => fileInput.click() });
   const clearImgBtn = el('button', {
     type: 'button', class: 'cs-ts-btn', text: 'Bỏ ảnh',
     onclick: async () => {
       try { await imgDel(); } catch {}
-      bitmap = null; cfg.hasImage = false; save(); render(); imgStatus.textContent = ''; sync();
+      await clearMedia(); cfg.hasImage = false; save(); render(); imgStatus.textContent = ''; sync();
     },
   });
-  const imgDimField = rangeField('imgDim', 'Làm tối ảnh', 0, 0.9, 0.05, pct);
+  const imgDimField = rangeField('imgDim', 'Làm tối nền', 0, 0.9, 0.05, pct);
 
-  const cssArea = el('textarea', { class: 'cs-ts-css', spellcheck: 'false', rows: '6', placeholder: '/* CSS của bạn, ví dụ: */\n.font-claude-response { font-size: 17px; }\n[data-testid="user-message"] { border-radius: 18px; }' });
+  const motionSelect = el('select');
+  for (const [id, label] of Object.entries(MOTION)) motionSelect.append(el('option', { value: id, text: label }));
+  motionSelect.addEventListener('change', () => { cfg.motion = motionSelect.value; save(); render(); sync(); });
+  const speedField = rangeField('motionSpeed', 'Tốc độ', 0.25, 3, 0.25, (v) => v + '×');
+
+  const cssArea = el('textarea', { class: 'cs-ts-css', spellcheck: 'false', rows: '6', placeholder: "/* CSS của bạn, ví dụ đổi font: */\n@import url('https://fonts.googleapis.com/css2?family=Nunito&display=swap');\n.font-claude-response, [data-testid=\"user-message\"] { font-family: 'Nunito', sans-serif !important; }" });
   const cssNote = el('span', { class: 'cs-ts-note' });
   const cssApply = el('button', {
     type: 'button', class: 'cs-ts-btn cs-ts-primary', text: 'Áp dụng CSS',
     onclick: () => {
       customCss = cssArea.value;
       saveCss();
-      cssNote.textContent = applyCss() ? 'Đã áp dụng ✓' : 'Không áp dụng được CSS';
+      const ok = applyCss();
+      const foreignFont = /@import\s+(url\()?\s*['"]?https?:\/\/(?!fonts\.googleapis\.com)/i.test(customCss);
+      cssNote.textContent = !ok ? 'Không áp dụng được CSS'
+        : foreignFont ? 'Đã áp dụng. Lưu ý: claude.ai chỉ cho tải font từ Google Fonts'
+        : 'Đã áp dụng ✓';
       setTimeout(() => { cssNote.textContent = ''; }, 2000);
     },
   });
@@ -411,7 +532,7 @@
     type: 'button', class: 'cs-ts-btn', text: 'Đặt lại',
     onclick: async () => {
       try { await imgDel(); } catch {}
-      bitmap = null;
+      await clearMedia();
       cfg = { ...DEFAULT };
       customCss = '';
       save(); saveCss(); applyCss(); render(); sync();
@@ -437,6 +558,9 @@
       rangeField('alpha', 'Độ đặc kính', 0.05, 0.95, 0.05, pct),
       rangeField('blur', 'Độ mờ kính', 0, 40, 1, (v) => v + 'px'),
       rangeField('veil', 'Lớp tối phủ nền', 0, 0.8, 0.05, pct)),
+    customSection('Chuyển động nền',
+      el('label', { class: 'cs-ts-field' }, [el('span', { text: 'Kiểu' }), motionSelect]),
+      speedField),
     customSection('Hiệu ứng', el('label', { class: 'cs-ts-field' }, [el('span', { text: 'Hạt bay' }), fxSelect])),
     section('CSS tùy chỉnh', cssArea, el('div', { class: 'cs-ts-row' }, [cssApply, cssNote])),
     section('Chia sẻ', el('div', { class: 'cs-ts-row' }, [exportBtn, importBtn, resetBtn]), ioNote),
@@ -461,7 +585,9 @@
     for (const b of modeRow.children) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
     body.classList.toggle('cs-ts-dim', mode !== 'custom');
     for (const k of ['c1', 'c2', 'tint', 'accent']) controls[k].value = cfg[k];
-    for (const k of ['angle', 'alpha', 'blur', 'veil', 'imgDim']) { controls[k].input.value = cfg[k]; controls[k].show(); }
+    for (const k of ['angle', 'alpha', 'blur', 'veil', 'imgDim', 'motionSpeed']) { controls[k].input.value = cfg[k]; controls[k].show(); }
+    motionSelect.value = MOTION[cfg.motion] ? cfg.motion : 'none';
+    speedField.hidden = cfg.motion === 'none' || cfg.motion === 'parallax';
     fxSelect.value = FX[cfg.fx] ? cfg.fx : 'none';
     clearImgBtn.disabled = !cfg.hasImage;
     imgDimField.hidden = !cfg.hasImage;
@@ -494,7 +620,7 @@
   CS.__onTheme = () => { render(); if (!panel.hidden) sync(); };
 
   applyCss();
-  loadStoredImage().then(render);
+  loadStoredMedia().then(render);
   render();
 
   // claude.ai may re-render <html>/<body>; keep our layers and variables attached.

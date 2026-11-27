@@ -146,10 +146,23 @@ Bấm 🎨 trên mascot (hoặc **Ctrl+Shift+Y**) để mở bảng Theme Studio
 
 - **Chế độ**: Tắt / Starry Night / Tùy chỉnh.
 - **Mẫu có sẵn**: Sakura, Cyberpunk, Đại dương, Rừng đêm, Hoàng hôn, Mùa đông, Thiên hà, Tối giản. Bấm một mẫu rồi chỉnh tiếp tuỳ thích.
-- **Nền**: dải màu 2 màu + hướng, hoặc **ảnh nền của bạn** (🖼 Chọn ảnh nền…). Ảnh được thu nhỏ còn tối đa 2560px và lưu trong IndexedDB của app, không gửi đi đâu. Có thanh *Làm tối ảnh* để chữ dễ đọc.
+- **Nền**: dải màu 2 màu + hướng, hoặc file của bạn (🖼 Ảnh / ảnh động / video…):
+  - **ảnh tĩnh** (JPG, PNG…): thu nhỏ còn tối đa 2560px;
+  - **ảnh động** GIF / WebP / APNG: chạy y như file gốc, tối đa 60 MB;
+  - **video** MP4 / WebM: tự lặp, không tiếng, tự dừng khi thu nhỏ app hoặc tắt theme, tối đa 200 MB.
+
+  File được lưu trong IndexedDB của app, không gửi đi đâu. Thanh *Làm tối nền* giúp chữ dễ đọc.
+- **Chuyển động nền** (cho cả dải màu, ảnh, ảnh động và video): Zoom chậm (Ken Burns), Trôi ngang, Thở, Lệch theo chuột; chỉnh được tốc độ.
 - **Kính & màu**: màu kính, màu nhấn (viền ô chat khi gõ, bôi chọn chữ, thanh cuộn), độ đặc kính, độ mờ kính, lớp tối phủ nền.
 - **Hiệu ứng**: hoa anh đào rơi, tuyết, mưa neon, bong bóng, đom đóm, sao lấp lánh.
-- **CSS tùy chỉnh**: viết CSS riêng rồi bấm *Áp dụng CSS*; dùng được với mọi theme, kể cả Starry Night và khi tắt theme.
+- **CSS tùy chỉnh**: viết CSS riêng rồi bấm *Áp dụng CSS*; dùng được với mọi theme, kể cả Starry Night và khi tắt theme. Đổi font bằng Google Fonts được, ví dụ:
+
+  ```css
+  @import url('https://fonts.googleapis.com/css2?family=Nunito&display=swap');
+  .font-claude-response { font-family: 'Nunito', sans-serif !important; }
+  ```
+
+  claude.ai chỉ cho tải font từ Google Fonts (`fonts.gstatic.com`); font từ trang khác sẽ bị chính claude.ai chặn. Font đã cài trong máy thì chỉ cần ghi `font-family`.
 - **Chia sẻ**: *Xuất* chép theme (không kèm ảnh) vào clipboard dạng JSON, *Nhập* đọc theme JSON từ clipboard, *Đặt lại* về mặc định.
 
 Giống Starry Night, theme tùy chỉnh chỉ hiện khi claude.ai ở chế độ Dark. Mã nguồn: [`overlay/theme-custom.js`](overlay/theme-custom.js), [`overlay/theme-custom.css`](overlay/theme-custom.css).
@@ -169,7 +182,9 @@ Cách cập nhật khi claude.ai đổi giao diện:
 2. Ghi lại thuộc tính ổn định (`data-testid`, `aria-label`…), thêm selector CSS vào đầu danh sách tương ứng.
 3. Lưu file và bấm **Ctrl+R** trong app — file được đọc lại mỗi lần tải trang, không cần khởi động lại.
 
-Selector sai sẽ bị bỏ qua lặng lẽ; nếu không tìm thấy gì, mascot vẫn đổi hình như bình thường. Muốn xem log đồng bộ (`effort-sync →`, `effort-apply …: ok`): `npm run start:debug`.
+Selector sai sẽ bị bỏ qua lặng lẽ; nếu không tìm thấy gì, mascot vẫn đổi hình như bình thường. Muốn xem log đồng bộ (`effort-sync →`, `effort-apply …: ok`): `npm run start:debug`. Khi đổi effort thất bại, log in thêm các nút trông giống nút model (`diag candidate: …`) để biết cần sửa selector nào.
+
+**Tự chẩn đoán:** `npm start -- --studio-selftest` chờ tới khi bạn đã đăng nhập và đang ở trang chat, rồi tự mở menu model → Effort của claude.ai, in cấu trúc menu ra terminal và đóng lại bằng Esc (không chọn gì).
 
 Cho người sửa code: `npm run start:debug -- --studio-devtools-port=9333` mở Chrome DevTools Protocol trên `127.0.0.1:9333` để soi DOM của claude.ai từ công cụ ngoài. Chỉ dùng khi cần, vì cổng này điều khiển được trang đang đăng nhập.
 
